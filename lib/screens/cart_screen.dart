@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import '../providers/cart_provider.dart';
 import '../theme/app_theme.dart';
@@ -10,10 +10,27 @@ class CartScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final cart = context.watch<CartProvider>();
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final primaryText =
+        isDark ? AppColors.darkTextPrimary : AppColors.charcoal;
+    final secondaryText = isDark
+        ? AppColors.darkTextSecondary
+        : AppColors.charcoal.withValues(alpha: 0.75);
+
     return Scaffold(
-      appBar: AppBar(title: const Text('CART')),
+      appBar: AppBar(
+        title: const Text('CART'),
+      ),
       body: cart.items.isEmpty
-          ? const Center(child: Text('Cart is Empty', style: TextStyle(fontWeight: FontWeight.bold)))
+          ? Center(
+              child: Text(
+                'Cart is Empty',
+                style: TextStyle(
+                  fontWeight: FontWeight.bold,
+                  color: primaryText,
+                ),
+              ),
+            )
           : Column(
               children: [
                 Expanded(
@@ -25,7 +42,10 @@ class CartScreen extends StatelessWidget {
                       return Container(
                         margin: const EdgeInsets.only(bottom: 12),
                         padding: const EdgeInsets.all(12),
-                        decoration: brutBox(color: Colors.white),
+                        decoration: brutBox(
+                          isDark: isDark,
+                          color: isDark ? AppColors.darkSurface : Colors.white,
+                        ),
                         child: Row(
                           children: [
                             ClipRRect(
@@ -35,7 +55,14 @@ class CartScreen extends StatelessWidget {
                                 width: 50,
                                 height: 50,
                                 fit: BoxFit.cover,
-                                errorBuilder: (context, error, stackTrace) => Container(width: 50, height: 50, color: AppColors.cream),
+                                errorBuilder: (context, error, stackTrace) =>
+                                    Container(
+                                  width: 50,
+                                  height: 50,
+                                  color: isDark
+                                      ? AppColors.darkSurfaceElevated
+                                      : AppColors.cream,
+                                ),
                               ),
                             ),
                             const SizedBox(width: 12),
@@ -43,18 +70,41 @@ class CartScreen extends StatelessWidget {
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  Text(item.game.title, style: const TextStyle(fontWeight: FontWeight.bold)),
-                                  Text('EGP ${item.game.price.toStringAsFixed(0)}'),
+                                  Text(
+                                    item.game.title,
+                                    style: TextStyle(
+                                      fontWeight: FontWeight.bold,
+                                      color: primaryText,
+                                    ),
+                                  ),
+                                  Text(
+                                    'EGP ${item.game.price.toStringAsFixed(0)}',
+                                    style: TextStyle(color: secondaryText),
+                                  ),
                                 ],
                               ),
                             ),
                             Row(
                               children: [
-                                IconButton(icon: const Icon(Icons.remove), onPressed: () => cart.decrement(item.game.id)),
-                                Text('${item.quantity}', style: const TextStyle(fontWeight: FontWeight.bold)),
-                                IconButton(icon: const Icon(Icons.add), onPressed: () => cart.increment(item.game.id)),
+                                IconButton(
+                                  icon: Icon(Icons.remove, color: primaryText),
+                                  onPressed: () =>
+                                      cart.decrement(item.game.id),
+                                ),
+                                Text(
+                                  '${item.quantity}',
+                                  style: TextStyle(
+                                    fontWeight: FontWeight.bold,
+                                    color: primaryText,
+                                  ),
+                                ),
+                                IconButton(
+                                  icon: Icon(Icons.add, color: primaryText),
+                                  onPressed: () =>
+                                      cart.increment(item.game.id),
+                                ),
                               ],
-                            )
+                            ),
                           ],
                         ),
                       );
@@ -63,26 +113,102 @@ class CartScreen extends StatelessWidget {
                 ),
                 Container(
                   padding: const EdgeInsets.all(20),
-                  decoration: const BoxDecoration(color: Colors.white, border: Border(top: BorderSide(width: 3))),
+                  decoration: BoxDecoration(
+                    color: isDark
+                        ? AppColors.darkSurfaceElevated
+                        : Colors.white,
+                    border: Border(
+                      top: BorderSide(
+                        color:
+                            isDark ? AppColors.darkBorder : AppColors.charcoal,
+                        width: isDark ? 1.5 : 3,
+                      ),
+                    ),
+                  ),
                   child: Column(
                     children: [
-                      Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [const Text('Subtotal'), Text('EGP ${cart.subtotal.toStringAsFixed(0)}')]),
-                      Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [const Text('Delivery'), Text('EGP ${cart.deliveryFee.toStringAsFixed(0)}')]),
-                      const Divider(color: Colors.black, thickness: 2),
-                      Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [const Text('Total', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18)), Text('EGP ${cart.total.toStringAsFixed(0)}', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18))]),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Text('Subtotal',
+                              style: TextStyle(color: secondaryText)),
+                          Text(
+                            'EGP ${cart.subtotal.toStringAsFixed(0)}',
+                            style: TextStyle(color: primaryText),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 4),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Text('Delivery',
+                              style: TextStyle(color: secondaryText)),
+                          Text(
+                            'EGP ${cart.deliveryFee.toStringAsFixed(0)}',
+                            style: TextStyle(color: primaryText),
+                          ),
+                        ],
+                      ),
+                      Divider(
+                        color:
+                            isDark ? AppColors.darkBorder : Colors.black,
+                        thickness: isDark ? 1.5 : 2,
+                      ),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Text(
+                            'Total',
+                            style: TextStyle(
+                              fontWeight: FontWeight.bold,
+                              fontSize: 18,
+                              color: primaryText,
+                            ),
+                          ),
+                          Text(
+                            'EGP ${cart.total.toStringAsFixed(0)}',
+                            style: TextStyle(
+                              fontWeight: FontWeight.bold,
+                              fontSize: 18,
+                              color: primaryText,
+                            ),
+                          ),
+                        ],
+                      ),
                       const SizedBox(height: 16),
                       GestureDetector(
-                        onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const CheckoutScreen())),
+                        onTap: () => Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => const CheckoutScreen(),
+                          ),
+                        ),
                         child: Container(
                           width: double.infinity,
                           padding: const EdgeInsets.all(16),
-                          decoration: brutBox(color: AppColors.lime),
-                          child: const Text('CHECKOUT', textAlign: TextAlign.center, style: TextStyle(fontWeight: FontWeight.bold)),
+                          decoration: brutBox(
+                            isDark: isDark,
+                            color: isDark ? AppColors.darkLime : AppColors.lime,
+                            borderColor: isDark
+                                ? AppColors.darkLime
+                                : AppColors.charcoal,
+                          ),
+                          child: Text(
+                            'CHECKOUT',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              fontWeight: FontWeight.bold,
+                              color: isDark
+                                  ? AppColors.darkBackground
+                                  : AppColors.charcoal,
+                            ),
+                          ),
                         ),
-                      )
+                      ),
                     ],
                   ),
-                )
+                ),
               ],
             ),
     );
