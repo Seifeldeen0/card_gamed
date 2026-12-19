@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import '../models/game.dart';
 import '../providers/cart_provider.dart';
@@ -19,6 +19,8 @@ class _GameCardState extends State<GameCard> {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
     return MouseRegion(
       onEnter: (_) => setState(() => _isHovered = true),
       onExit: (_) => setState(() => _isHovered = false),
@@ -27,11 +29,19 @@ class _GameCardState extends State<GameCard> {
         onTap: widget.onTap,
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 200),
-          transform: Matrix4.identity()..scaleByDouble(_isHovered ? 1.03 : 1.0, _isHovered ? 1.03 : 1.0, 1.0, 1.0),
+          transform: Matrix4.identity()
+            ..scaleByDouble(
+              _isHovered ? 1.03 : 1.0,
+              _isHovered ? 1.03 : 1.0,
+              1.0,
+              1.0,
+            ),
           transformAlignment: Alignment.center,
           decoration: brutBox(
-            color: Colors.white,
-            shadowOffset: _isHovered ? const Offset(6, 6) : const Offset(4, 4),
+            isDark: isDark,
+            color: isDark ? AppColors.darkSurface : Colors.white,
+            shadowOffset:
+                _isHovered ? const Offset(6, 6) : const Offset(4, 4),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -39,16 +49,28 @@ class _GameCardState extends State<GameCard> {
               Container(
                 height: 110,
                 width: double.infinity,
-                decoration: const BoxDecoration(
-                  borderRadius: BorderRadius.vertical(top: Radius.circular(13)),
-                  border: Border(bottom: BorderSide(color: AppColors.charcoal, width: 2.5)),
+                decoration: BoxDecoration(
+                  borderRadius:
+                      const BorderRadius.vertical(top: Radius.circular(14)),
+                  border: Border(
+                    bottom: BorderSide(
+                      color:
+                          isDark ? AppColors.darkBorder : AppColors.charcoal,
+                      width: isDark ? 1.5 : 2.5,
+                    ),
+                  ),
                 ),
                 child: ClipRRect(
-                  borderRadius: const BorderRadius.vertical(top: Radius.circular(13)),
+                  borderRadius:
+                      const BorderRadius.vertical(top: Radius.circular(14)),
                   child: Image.network(
                     widget.game.imageUrl,
                     fit: BoxFit.cover,
-                    errorBuilder: (context, error, stackTrace) => Container(color: AppColors.cream),
+                    errorBuilder: (context, error, stackTrace) => Container(
+                      color: isDark
+                          ? AppColors.darkSurfaceElevated
+                          : AppColors.cream,
+                    ),
                   ),
                 ),
               ),
@@ -57,18 +79,37 @@ class _GameCardState extends State<GameCard> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(widget.game.title, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 14), maxLines: 1, overflow: TextOverflow.ellipsis),
+                    Text(
+                      widget.game.title,
+                      style: TextStyle(
+                        fontWeight: FontWeight.w900,
+                        fontSize: 14,
+                        color: isDark
+                            ? AppColors.darkTextPrimary
+                            : AppColors.charcoal,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
                     const SizedBox(height: 8),
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Text('EGP ${widget.game.price.toStringAsFixed(0)}', style: const TextStyle(fontWeight: FontWeight.w900)),
+                        Text(
+                          'EGP ${widget.game.price.toStringAsFixed(0)}',
+                          style: TextStyle(
+                            fontWeight: FontWeight.w900,
+                            color: isDark
+                                ? AppColors.darkTextPrimary
+                                : AppColors.charcoal,
+                          ),
+                        ),
                         _AnimatedAddButton(game: widget.game),
                       ],
-                    )
+                    ),
                   ],
                 ),
-              )
+              ),
             ],
           ),
         ),
@@ -77,7 +118,6 @@ class _GameCardState extends State<GameCard> {
   }
 }
 
-// The button that shows a floating +1 when pressed
 class _AnimatedAddButton extends StatefulWidget {
   final Game game;
   const _AnimatedAddButton({required this.game});
@@ -95,11 +135,9 @@ class _AnimatedAddButtonState extends State<_AnimatedAddButton> {
       _isPressed = false;
       _showFloatingText = true;
     });
-    
-    // Add to cart
+
     context.read<CartProvider>().add(widget.game);
 
-    // Hide the +1 text after animation finishes
     Future.delayed(const Duration(milliseconds: 800), () {
       if (mounted) setState(() => _showFloatingText = false);
     });
@@ -107,11 +145,12 @@ class _AnimatedAddButtonState extends State<_AnimatedAddButton> {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
     return Stack(
       clipBehavior: Clip.none,
       alignment: Alignment.center,
       children: [
-        // The Button Itself
         GestureDetector(
           onTapDown: (_) => setState(() => _isPressed = true),
           onTapUp: (_) => _handleTap(),
@@ -121,34 +160,49 @@ class _AnimatedAddButtonState extends State<_AnimatedAddButton> {
             duration: const Duration(milliseconds: 100),
             child: Container(
               padding: const EdgeInsets.all(4),
-              decoration: brutBox(color: AppColors.lime, radius: 6, borderWidth: 2, shadowOffset: const Offset(1, 1)),
-              child: const Icon(Icons.add, size: 16),
+              decoration: brutBox(
+                isDark: isDark,
+                color: isDark ? AppColors.darkLime : AppColors.lime,
+                borderColor: isDark ? AppColors.darkLime : AppColors.charcoal,
+                radius: 6,
+                borderWidth: 2,
+                shadowOffset: const Offset(1, 1),
+              ),
+              child: Icon(
+                Icons.add,
+                size: 16,
+                color: isDark ? AppColors.darkBackground : AppColors.charcoal,
+              ),
             ),
           ),
         ),
-        
-        // The Floating +1 Animation
         if (_showFloatingText)
           Positioned(
-            top: -10, 
+            top: -10,
             child: TweenAnimationBuilder<double>(
               tween: Tween(begin: 0.0, end: 1.0),
               duration: const Duration(milliseconds: 800),
               curve: Curves.easeOut,
               builder: (context, value, child) {
                 return Transform.translate(
-                  offset: Offset(0, -30 * value), // Moves up by 30 pixels
+                  offset: Offset(0, -30 * value),
                   child: Opacity(
-                    opacity: 1.0 - value, // Fades out as it moves up
-                    child: const Text(
+                    opacity: 1.0 - value,
+                    child: Text(
                       '+1',
                       style: TextStyle(
-                        color: AppColors.purple, // Vibrant color
+                        color: isDark ? AppColors.darkLime : AppColors.purple,
                         fontWeight: FontWeight.w900,
                         fontSize: 20,
                         shadows: [
-                          Shadow(color: Colors.white, blurRadius: 4, offset: Offset(1, 1))
-                        ]
+                          Shadow(
+                            color: isDark
+                                ? AppColors.darkBackground
+                                : Colors.white,
+                            blurRadius: 4,
+                            offset: const Offset(1, 1),
+                          ),
+                        ],
                       ),
                     ),
                   ),

@@ -1,9 +1,10 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import '../models/game.dart';
 import '../providers/cart_provider.dart';
 import '../theme/app_theme.dart';
 import '../widgets/cart_icon_button.dart';
+import '../widgets/theme_toggle_button.dart';
 
 class GameDetailsScreen extends StatefulWidget {
   final Game game;
@@ -19,7 +20,7 @@ class _GameDetailsScreenState extends State<GameDetailsScreen> {
   void _handleAddToCart() {
     context.read<CartProvider>().add(widget.game);
     setState(() => _isAdded = true);
-    
+
     Future.delayed(const Duration(milliseconds: 1500), () {
       if (mounted) setState(() => _isAdded = false);
     });
@@ -27,14 +28,23 @@ class _GameDetailsScreenState extends State<GameDetailsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final titleColor =
+        isDark ? AppColors.darkTextPrimary : AppColors.charcoal;
+    final bodyColor = isDark
+        ? AppColors.darkTextSecondary
+        : AppColors.charcoal.withValues(alpha: 0.8);
+
     return Scaffold(
       appBar: AppBar(
         title: Text(widget.game.title),
         actions: const [
+          ThemeToggleButton(),
+          SizedBox(width: 10),
           Padding(
             padding: EdgeInsets.only(right: 16.0),
             child: CartIconButton(),
-          )
+          ),
         ],
       ),
       body: Padding(
@@ -43,19 +53,22 @@ class _GameDetailsScreenState extends State<GameDetailsScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Container(
-              height: 250, 
+              height: 250,
               width: double.infinity,
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(24),
-                border: Border.all(color: AppColors.charcoal, width: 3),
-                boxShadow: const [BoxShadow(color: AppColors.charcoal, offset: Offset(4, 4))],
+              decoration: brutBox(
+                isDark: isDark,
+                color: isDark ? AppColors.darkSurface : AppColors.cream,
+                radius: 24,
+                borderWidth: 3,
               ),
               child: ClipRRect(
                 borderRadius: BorderRadius.circular(21),
                 child: Image.network(
                   widget.game.imageUrl,
                   fit: BoxFit.cover,
-                  errorBuilder: (context, error, stackTrace) => Container(color: AppColors.cream),
+                  errorBuilder: (context, error, stackTrace) => Container(
+                    color: isDark ? AppColors.darkSurface : AppColors.cream,
+                  ),
                 ),
               ),
             ),
@@ -63,18 +76,47 @@ class _GameDetailsScreenState extends State<GameDetailsScreen> {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text(widget.game.title, style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w900)),
-                Text('EGP ${widget.game.price.toStringAsFixed(0)}', style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: AppColors.purple)),
+                Expanded(
+                  child: Text(
+                    widget.game.title,
+                    style: TextStyle(
+                      fontSize: 24,
+                      fontWeight: FontWeight.w900,
+                      color: titleColor,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Text(
+                  'EGP ${widget.game.price.toStringAsFixed(0)}',
+                  style: TextStyle(
+                    fontSize: 20,
+                    fontWeight: FontWeight.w900,
+                    color: isDark ? AppColors.darkPurple : AppColors.purple,
+                  ),
+                ),
               ],
             ),
             const SizedBox(height: 10),
-            Text('${widget.game.playersLabel} Players • Age ${widget.game.minAge}+ • ${widget.game.playtime}'),
+            Text(
+              '${widget.game.playersLabel} Players • Age ${widget.game.minAge}+ • ${widget.game.playtime}',
+              style: TextStyle(color: bodyColor),
+            ),
             const SizedBox(height: 20),
-            const Text('Description', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 18)),
+            Text(
+              'Description',
+              style: TextStyle(
+                fontWeight: FontWeight.w900,
+                fontSize: 18,
+                color: titleColor,
+              ),
+            ),
             const SizedBox(height: 8),
-            Text(widget.game.description, style: const TextStyle(fontSize: 15)),
+            Text(
+              widget.game.description,
+              style: TextStyle(fontSize: 15, color: bodyColor),
+            ),
             const Spacer(),
-            
             GestureDetector(
               onTap: _handleAddToCart,
               child: AnimatedContainer(
@@ -83,18 +125,35 @@ class _GameDetailsScreenState extends State<GameDetailsScreen> {
                 width: double.infinity,
                 padding: const EdgeInsets.all(16),
                 decoration: brutBox(
-                  color: _isAdded ? AppColors.purple : AppColors.lime, 
+                  isDark: isDark,
+                  color: _isAdded
+                      ? (isDark ? AppColors.darkPurple : AppColors.purple)
+                      : (isDark ? AppColors.darkLime : AppColors.lime),
                   radius: 16,
-                  borderColor: _isAdded ? AppColors.lime : AppColors.charcoal, // FIXED HERE
+                  borderColor: _isAdded
+                      ? (isDark ? AppColors.darkLime : AppColors.lime)
+                      : (isDark ? AppColors.darkLime : AppColors.charcoal),
                 ),
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     AnimatedSwitcher(
                       duration: const Duration(milliseconds: 200),
-                      child: _isAdded 
-                        ? const Icon(Icons.check_circle, color: Colors.white, key: ValueKey('check'))
-                        : const Icon(Icons.add_shopping_cart, color: AppColors.charcoal, key: ValueKey('cart')),
+                      child: _isAdded
+                          ? Icon(
+                              Icons.check_circle,
+                              color: isDark
+                                  ? AppColors.darkTextPrimary
+                                  : Colors.white,
+                              key: const ValueKey('check'),
+                            )
+                          : Icon(
+                              Icons.add_shopping_cart,
+                              color: isDark
+                                  ? AppColors.darkBackground
+                                  : AppColors.charcoal,
+                              key: const ValueKey('cart'),
+                            ),
                     ),
                     const SizedBox(width: 8),
                     AnimatedSwitcher(
@@ -104,14 +163,20 @@ class _GameDetailsScreenState extends State<GameDetailsScreen> {
                         key: ValueKey(_isAdded),
                         style: TextStyle(
                           fontWeight: FontWeight.w900,
-                          color: _isAdded ? Colors.white : AppColors.charcoal,
+                          color: _isAdded
+                              ? (isDark
+                                  ? AppColors.darkTextPrimary
+                                  : Colors.white)
+                              : (isDark
+                                  ? AppColors.darkBackground
+                                  : AppColors.charcoal),
                         ),
                       ),
                     ),
                   ],
                 ),
               ),
-            )
+            ),
           ],
         ),
       ),

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import '../providers/cart_provider.dart';
 import '../theme/app_theme.dart';
@@ -11,90 +11,180 @@ class CheckoutScreen extends StatefulWidget {
 }
 
 class _CheckoutScreenState extends State<CheckoutScreen> {
-  // The default selected method
-  String _selectedMethod = 'cod'; 
+  String _selectedMethod = 'cod';
 
   @override
   Widget build(BuildContext context) {
     final cart = context.watch<CartProvider>();
-    
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final primaryText =
+        isDark ? AppColors.darkTextPrimary : AppColors.charcoal;
+
+    const darkSelectedGreen = Color(0xFF52A370);
+
     return Scaffold(
-      appBar: AppBar(title: const Text('CHECKOUT')),
+      appBar: AppBar(
+        title: const Text('CHECKOUT'),
+      ),
       body: Padding(
         padding: const EdgeInsets.all(20),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text('Payment Method', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-            const SizedBox(height: 10),
-            
-            // CASH ON DELIVERY
-            GestureDetector(
-              onTap: () => setState(() => _selectedMethod = 'cod'),
-              child: Container(
-                padding: const EdgeInsets.all(16),
-                margin: const EdgeInsets.only(bottom: 12),
-                // THIS LINE MAKES IT GREEN
-                decoration: brutBox(
-                  color: _selectedMethod == 'cod' ? Colors.green : Colors.white,
-                ),
-                child: const Row(
-                  children: [
-                    Icon(Icons.money, color: Colors.black),
-                    SizedBox(width: 10),
-                    Text('Cash on Delivery', style: TextStyle(fontWeight: FontWeight.bold)),
-                  ],
-                ),
+            Text(
+              'Payment Method',
+              style: TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.bold,
+                color: primaryText,
               ),
+            ),
+            const SizedBox(height: 10),
+
+            // CASH ON DELIVERY
+            _PaymentOptionTile(
+              icon: Icons.money,
+              label: 'Cash on Delivery',
+              isSelected: _selectedMethod == 'cod',
+              isDark: isDark,
+              darkSelectedColor: darkSelectedGreen,
+              onTap: () => setState(() => _selectedMethod = 'cod'),
             ),
 
             // CREDIT CARD
-            GestureDetector(
+            _PaymentOptionTile(
+              icon: Icons.credit_card,
+              label: 'Credit Card',
+              isSelected: _selectedMethod == 'card',
+              isDark: isDark,
+              darkSelectedColor: darkSelectedGreen,
               onTap: () => setState(() => _selectedMethod = 'card'),
-              child: Container(
-                padding: const EdgeInsets.all(16),
-                margin: const EdgeInsets.only(bottom: 12),
-                // THIS LINE MAKES IT GREEN
-                decoration: brutBox(
-                  color: _selectedMethod == 'card' ? Colors.green : Colors.white,
-                ),
-                child: const Row(
-                  children: [
-                    Icon(Icons.credit_card, color: Colors.black),
-                    SizedBox(width: 10),
-                    Text('Credit Card', style: TextStyle(fontWeight: FontWeight.bold)),
-                  ],
-                ),
-              ),
             ),
-            
+
             const Spacer(),
-            
+
+            // TOTAL SUMMARY BOX
             Container(
               padding: const EdgeInsets.all(16),
-              decoration: brutBox(color: AppColors.lime),
+              decoration: brutBox(
+                isDark: isDark,
+                color: isDark ? AppColors.darkLime : AppColors.lime,
+                borderColor: isDark ? AppColors.darkLime : AppColors.charcoal,
+              ),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  const Text('Total to pay', style: TextStyle(fontWeight: FontWeight.bold)),
-                  Text('EGP ${cart.total.toStringAsFixed(0)}', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
+                  Text(
+                    'Total to pay',
+                    style: TextStyle(
+                      fontWeight: FontWeight.bold,
+                      color: isDark
+                          ? AppColors.darkBackground
+                          : AppColors.charcoal,
+                    ),
+                  ),
+                  Text(
+                    'EGP ${cart.total.toStringAsFixed(0)}',
+                    style: TextStyle(
+                      fontWeight: FontWeight.bold,
+                      fontSize: 18,
+                      color: isDark
+                          ? AppColors.darkBackground
+                          : AppColors.charcoal,
+                    ),
+                  ),
                 ],
               ),
             ),
             const SizedBox(height: 20),
+
+            // PLACE ORDER BUTTON
             GestureDetector(
               onTap: () {
                 cart.clear();
                 Navigator.popUntil(context, (route) => route.isFirst);
-                ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Order Placed Successfully! 🎉')));
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(content: Text('Order Placed Successfully! 🎉')),
+                );
               },
               child: Container(
                 width: double.infinity,
                 padding: const EdgeInsets.all(16),
-                decoration: brutBox(color: AppColors.charcoal),
-                child: const Text('PLACE ORDER', textAlign: TextAlign.center, style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+                decoration: brutBox(
+                  isDark: isDark,
+                  color: isDark
+                      ? AppColors.darkSurfaceElevated
+                      : AppColors.charcoal,
+                  borderColor:
+                      isDark ? AppColors.darkPurple : AppColors.charcoal,
+                ),
+                child: Text(
+                  'PLACE ORDER',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    color: isDark ? AppColors.darkTextPrimary : Colors.white,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
               ),
-            )
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _PaymentOptionTile extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final bool isSelected;
+  final bool isDark;
+  final Color darkSelectedColor;
+  final VoidCallback onTap;
+
+  const _PaymentOptionTile({
+    required this.icon,
+    required this.label,
+    required this.isSelected,
+    required this.isDark,
+    required this.darkSelectedColor,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final fillColor = isSelected
+        ? (isDark ? darkSelectedColor : Colors.green)
+        : (isDark ? AppColors.darkSurface : Colors.white);
+
+    final contentColor = isSelected
+        ? (isDark ? AppColors.darkBackground : Colors.black)
+        : (isDark ? AppColors.darkTextPrimary : Colors.black);
+
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.all(16),
+        margin: const EdgeInsets.only(bottom: 12),
+        decoration: brutBox(
+          isDark: isDark,
+          color: fillColor,
+          borderColor: isSelected && isDark
+              ? darkSelectedColor
+              : (isDark ? AppColors.darkBorder : AppColors.charcoal),
+        ),
+        child: Row(
+          children: [
+            Icon(icon, color: contentColor),
+            const SizedBox(width: 10),
+            Text(
+              label,
+              style: TextStyle(
+                fontWeight: FontWeight.bold,
+                color: contentColor,
+              ),
+            ),
           ],
         ),
       ),

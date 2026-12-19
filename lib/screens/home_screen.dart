@@ -1,8 +1,10 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../data/mock_data.dart';
+import '../theme/app_theme.dart';
 import '../widgets/smart_search_bar.dart';
 import '../widgets/brand_card.dart';
-import '../widgets/cart_icon_button.dart'; 
+import '../widgets/cart_icon_button.dart';
+import '../widgets/theme_toggle_button.dart';
 import 'brand_screen.dart';
 
 class HomeScreen extends StatelessWidget {
@@ -10,6 +12,10 @@ class HomeScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final headingColor =
+        isDark ? AppColors.darkTextPrimary : AppColors.charcoal;
+
     return Scaffold(
       body: SafeArea(
         child: SingleChildScrollView(
@@ -20,27 +26,55 @@ class HomeScreen extends StatelessWidget {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  const Text('CARD_GAMED', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 24)),
-                  const CartIconButton(), 
+                  Text(
+                    'CARD_GAMED',
+                    style: TextStyle(
+                      fontWeight: FontWeight.w900,
+                      fontSize: 24,
+                      color: headingColor,
+                    ),
+                  ),
+                  const Row(
+                    children: [
+                      ThemeToggleButton(),
+                      SizedBox(width: 10),
+                      CartIconButton(),
+                    ],
+                  ),
                 ],
               ),
               const SizedBox(height: 20),
               const SmartSearchBar(),
               const SizedBox(height: 30),
-              const Text('SHOP BRANDS', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
+              Text(
+                'SHOP BRANDS',
+                style: TextStyle(
+                  fontWeight: FontWeight.w900,
+                  fontSize: 16,
+                  color: headingColor,
+                ),
+              ),
               const SizedBox(height: 12),
               GridView.builder(
                 shrinkWrap: true,
                 physics: const NeverScrollableScrollPhysics(),
                 itemCount: MockData.brands.length,
                 gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                  crossAxisCount: 2, crossAxisSpacing: 12, mainAxisSpacing: 12, childAspectRatio: 1.1,
+                  crossAxisCount: 2,
+                  crossAxisSpacing: 12,
+                  mainAxisSpacing: 12,
+                  childAspectRatio: 1.1,
                 ),
                 itemBuilder: (context, index) {
                   final brand = MockData.brands[index];
                   return BrandCard(
                     brand: brand,
-                    onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => BrandScreen(brand: brand))),
+                    onTap: () => Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => BrandScreen(brand: brand),
+                      ),
+                    ),
                   );
                 },
               ),

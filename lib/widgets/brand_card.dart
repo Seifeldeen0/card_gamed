@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../models/brand.dart';
 import '../theme/app_theme.dart';
 
@@ -17,6 +17,8 @@ class _BrandCardState extends State<BrandCard> {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
     return MouseRegion(
       onEnter: (_) => setState(() => _isHovered = true),
       onExit: (_) => setState(() => _isHovered = false),
@@ -28,8 +30,10 @@ class _BrandCardState extends State<BrandCard> {
           transform: Matrix4.identity()..scale(_isHovered ? 1.03 : 1.0),
           transformAlignment: Alignment.center,
           decoration: brutBox(
-            color: widget.brand.primaryColor,
-            shadowOffset: _isHovered ? const Offset(6, 6) : const Offset(4, 4),
+            isDark: isDark,
+            color: isDark ? AppColors.darkSurface : widget.brand.primaryColor,
+            shadowOffset:
+                _isHovered ? const Offset(6, 6) : const Offset(4, 4),
           ),
           clipBehavior: Clip.antiAlias,
           child: Stack(
@@ -38,7 +42,8 @@ class _BrandCardState extends State<BrandCard> {
                 child: Image.network(
                   widget.brand.imageUrl,
                   fit: BoxFit.cover,
-                  errorBuilder: (context, error, stackTrace) => Container(color: widget.brand.primaryColor),
+                  errorBuilder: (context, error, stackTrace) =>
+                      Container(color: widget.brand.primaryColor),
                 ),
               ),
               Positioned.fill(
@@ -47,7 +52,10 @@ class _BrandCardState extends State<BrandCard> {
                     gradient: LinearGradient(
                       begin: Alignment.topCenter,
                       end: Alignment.bottomCenter,
-                      colors: [Colors.transparent, Colors.black.withOpacity(0.8)],
+                      colors: [
+                        Colors.transparent,
+                        Colors.black.withValues(alpha: 0.8),
+                      ],
                     ),
                   ),
                 ),
@@ -58,9 +66,25 @@ class _BrandCardState extends State<BrandCard> {
                   mainAxisAlignment: MainAxisAlignment.end,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(widget.brand.name, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16, color: Colors.white)),
+                    Text(
+                      widget.brand.name,
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w900,
+                        fontSize: 16,
+                        color: AppColors.darkTextPrimary,
+                      ),
+                    ),
                     const SizedBox(height: 4),
-                    Text(widget.brand.tagline, style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w600, color: Colors.white70), maxLines: 2, overflow: TextOverflow.ellipsis),
+                    Text(
+                      widget.brand.tagline,
+                      style: const TextStyle(
+                        fontSize: 10,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.darkTextSecondary,
+                      ),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
                   ],
                 ),
               ),
