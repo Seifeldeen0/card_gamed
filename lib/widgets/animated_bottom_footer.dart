@@ -1,6 +1,6 @@
 import 'dart:math' as math;
 import 'dart:ui' as ui;
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import '../providers/cart_provider.dart';
 import '../providers/navigation_provider.dart';
@@ -18,7 +18,6 @@ class _AnimatedBottomFooterState extends State<AnimatedBottomFooter>
   late AnimationController _controller;
   double _fromIndex = 0.0;
   double _toIndex = 0.0;
-  bool _isInitialized = false;
 
   @override
   void initState() {
@@ -33,11 +32,7 @@ class _AnimatedBottomFooterState extends State<AnimatedBottomFooter>
   void didChangeDependencies() {
     super.didChangeDependencies();
     final targetIndex = context.watch<NavigationProvider>().currentIndex;
-    if (!_isInitialized) {
-      _fromIndex = targetIndex.toDouble();
-      _toIndex = targetIndex.toDouble();
-      _isInitialized = true;
-    } else if (targetIndex.toDouble() != _toIndex) {
+    if (targetIndex.toDouble() != _toIndex) {
       _animateTo(targetIndex);
     }
   }
@@ -65,18 +60,22 @@ class _AnimatedBottomFooterState extends State<AnimatedBottomFooter>
     final cartCount = context.watch<CartProvider>().itemCount;
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
+    // Floating pill container styling
     final capsuleColor = isDark ? AppColors.darkSurface : Colors.white;
     final capsuleBorder = isDark
         ? AppColors.darkBorder
-        : AppColors.charcoal.withValues(alpha: 0.12);
+        : const Color(0xFFE2E0DA);
     final dividerColor = isDark
         ? Colors.white.withValues(alpha: 0.12)
-        : Colors.black.withValues(alpha: 0.12);
-    final activeTileColor = isDark ? AppColors.darkLime : AppColors.lime;
-    final brutalBorderColor = isDark ? Colors.black : AppColors.charcoal;
+        : const Color(0xFFD8D6D0);
 
-    const double capsuleHeight = 64.0;
-    const double tileHeight = 44.0;
+    // Neo-brutalist active indicator colors & hard shadow
+    final indicatorFill =
+        isDark ? AppColors.darkLime : const Color(0xFFD9FF26);
+    const indicatorBorderAndShadow = Color(0xFF1A1A1A);
+
+    const double capsuleHeight = 68.0;
+    const double tileHeight = 45.0;
 
     return SafeArea(
       top: false,
@@ -86,13 +85,12 @@ class _AnimatedBottomFooterState extends State<AnimatedBottomFooter>
           height: capsuleHeight,
           decoration: BoxDecoration(
             color: capsuleColor,
-            // Full stadium pill shape from Screenshot 1
-            borderRadius: BorderRadius.circular(capsuleHeight / 2),
-            border: Border.all(color: capsuleBorder, width: 1.0),
+            borderRadius: BorderRadius.circular(100),
+            border: Border.all(color: capsuleBorder, width: 1.2),
             boxShadow: [
               BoxShadow(
                 color: Colors.black.withValues(alpha: isDark ? 0.35 : 0.07),
-                blurRadius: 18,
+                blurRadius: 16,
                 offset: const Offset(0, 6),
               ),
             ],
@@ -100,30 +98,31 @@ class _AnimatedBottomFooterState extends State<AnimatedBottomFooter>
           child: LayoutBuilder(
             builder: (context, constraints) {
               final tabWidth = constraints.maxWidth / 3;
-              final tileWidth = math.min(66.0, tabWidth - 18);
+              final tileWidth = math.min(58.0, tabWidth - 16);
 
               return Stack(
                 alignment: Alignment.center,
                 children: [
-                  // Subtle vertical dividers
+                  // Two thin light-grey vertical dividers
                   Row(
                     children: [
                       const Expanded(child: SizedBox.shrink()),
                       Container(
                         width: 1,
-                        height: 22,
+                        height: 24,
                         color: dividerColor,
                       ),
                       const Expanded(child: SizedBox.shrink()),
                       Container(
                         width: 1,
-                        height: 22,
+                        height: 24,
                         color: dividerColor,
                       ),
                       const Expanded(child: SizedBox.shrink()),
                     ],
                   ),
-                  // Sliding & squashing neo-brutalist active pill
+
+                  // Sliding & squashing neo-brutalist active indicator
                   AnimatedBuilder(
                     animation: _controller,
                     builder: (context, child) {
@@ -153,11 +152,12 @@ class _AnimatedBottomFooterState extends State<AnimatedBottomFooter>
                       }
 
                       final leftOffset = (currentPos * tabWidth) +
-                          (tabWidth - tileWidth) / 2;
+                          (tabWidth - tileWidth) / 2 -
+                          1.5;
 
                       return Positioned(
                         left: leftOffset,
-                        top: (capsuleHeight - tileHeight) / 2 - 1,
+                        top: (capsuleHeight - tileHeight) / 2 - 1.5,
                         width: tileWidth,
                         height: tileHeight,
                         child: Transform.scale(
@@ -165,19 +165,17 @@ class _AnimatedBottomFooterState extends State<AnimatedBottomFooter>
                           scaleY: squashY,
                           child: Container(
                             decoration: BoxDecoration(
-                              color: activeTileColor,
-                              borderRadius: BorderRadius.circular(14),
-                              // Neo-brutalist border & hard offset shadow from Screenshot 2
+                              color: indicatorFill,
+                              borderRadius: BorderRadius.circular(15),
                               border: Border.all(
-                                color: brutalBorderColor,
-                                width: 1.8,
+                                color: indicatorBorderAndShadow,
+                                width: 2.5,
                               ),
-                              boxShadow: [
+                              boxShadow: const [
                                 BoxShadow(
-                                  color: brutalBorderColor,
-                                  offset: const Offset(2.5, 3.0),
+                                  color: indicatorBorderAndShadow,
+                                  offset: Offset(3.5, 3.5),
                                   blurRadius: 0,
-                                  spreadRadius: 0,
                                 ),
                               ],
                             ),
@@ -186,7 +184,8 @@ class _AnimatedBottomFooterState extends State<AnimatedBottomFooter>
                       );
                     },
                   ),
-                  // Solid filled icons
+
+                  // 3 Equal Interactive Columns with Solid Filled Icons
                   Row(
                     children: [
                       _FooterTabItem(
@@ -237,8 +236,7 @@ class _FooterTabItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final activeIconColor =
-        isDark ? AppColors.darkBackground : AppColors.charcoal;
+    const activeIconColor = Color(0xFF1A1A1A);
     final inactiveIconColor =
         isDark ? AppColors.darkTextSecondary : const Color(0xFF6E6E6E);
 
@@ -251,22 +249,22 @@ class _FooterTabItem extends StatelessWidget {
             clipBehavior: Clip.none,
             children: [
               AnimatedScale(
-                scale: isSelected ? 1.06 : 1.0,
+                scale: isSelected ? 1.08 : 1.0,
                 duration: const Duration(milliseconds: 250),
                 curve: Curves.easeOutBack,
                 child: Icon(
                   icon,
-                  size: 24,
+                  size: 25,
                   color: isSelected ? activeIconColor : inactiveIconColor,
                 ),
               ),
               if (badgeCount > 0)
                 Positioned(
-                  top: -5,
-                  right: -9,
+                  top: -6,
+                  right: -10,
                   child: Container(
                     padding: const EdgeInsets.symmetric(
-                      horizontal: 5,
+                      horizontal: 5.5,
                       vertical: 1.5,
                     ),
                     decoration: BoxDecoration(
