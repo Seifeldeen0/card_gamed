@@ -3,7 +3,6 @@ import 'package:provider/provider.dart';
 import '../models/game.dart';
 import '../providers/cart_provider.dart';
 import '../theme/app_theme.dart';
-import '../widgets/cart_icon_button.dart';
 import '../widgets/theme_toggle_button.dart';
 
 class GameDetailsScreen extends StatefulWidget {
@@ -39,11 +38,9 @@ class _GameDetailsScreenState extends State<GameDetailsScreen> {
       appBar: AppBar(
         title: Text(widget.game.title),
         actions: const [
-          ThemeToggleButton(),
-          SizedBox(width: 10),
           Padding(
             padding: EdgeInsets.only(right: 16.0),
-            child: CartIconButton(),
+            child: ThemeToggleButton(),
           ),
         ],
       ),

@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import '../theme/app_theme.dart';
 import '../widgets/theme_toggle_button.dart';
-import 'home_screen.dart';
+import 'main_shell.dart';
 
 class WelcomeScreen extends StatefulWidget {
   const WelcomeScreen({super.key});
@@ -105,7 +105,7 @@ class _WelcomeScreenState extends State<WelcomeScreen>
                 onTap: () {
                   Navigator.pushReplacement(
                     context,
-                    MaterialPageRoute(builder: (context) => const HomeScreen()),
+                    MaterialPageRoute(builder: (context) => const MainShell()),
                   );
                 },
                 child: Container(

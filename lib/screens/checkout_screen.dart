@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import '../providers/cart_provider.dart';
+import '../providers/navigation_provider.dart';
 import '../theme/app_theme.dart';
 
 class CheckoutScreen extends StatefulWidget {
@@ -41,7 +42,6 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
             ),
             const SizedBox(height: 10),
 
-            // CASH ON DELIVERY
             _PaymentOptionTile(
               icon: Icons.money,
               label: 'Cash on Delivery',
@@ -51,7 +51,6 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
               onTap: () => setState(() => _selectedMethod = 'cod'),
             ),
 
-            // CREDIT CARD
             _PaymentOptionTile(
               icon: Icons.credit_card,
               label: 'Credit Card',
@@ -63,7 +62,6 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
 
             const Spacer(),
 
-            // TOTAL SUMMARY BOX
             Container(
               padding: const EdgeInsets.all(16),
               decoration: brutBox(
@@ -98,11 +96,12 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
             ),
             const SizedBox(height: 20),
 
-            // PLACE ORDER BUTTON
             GestureDetector(
               onTap: () {
                 cart.clear();
-                Navigator.popUntil(context, (route) => route.isFirst);
+                context.read<NavigationProvider>().setIndex(0);
+                Navigator.of(context, rootNavigator: true)
+                    .popUntil((route) => route.isFirst);
                 ScaffoldMessenger.of(context).showSnackBar(
                   const SnackBar(content: Text('Order Placed Successfully! 🎉')),
                 );

@@ -19,6 +19,7 @@ class CartScreen extends StatelessWidget {
 
     return Scaffold(
       appBar: AppBar(
+        automaticallyImplyLeading: false,
         title: const Text('CART'),
       ),
       body: cart.items.isEmpty
@@ -130,8 +131,10 @@ class CartScreen extends StatelessWidget {
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          Text('Subtotal',
-                              style: TextStyle(color: secondaryText)),
+                          Text(
+                            'Subtotal',
+                            style: TextStyle(color: secondaryText),
+                          ),
                           Text(
                             'EGP ${cart.subtotal.toStringAsFixed(0)}',
                             style: TextStyle(color: primaryText),
@@ -142,8 +145,10 @@ class CartScreen extends StatelessWidget {
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          Text('Delivery',
-                              style: TextStyle(color: secondaryText)),
+                          Text(
+                            'Delivery',
+                            style: TextStyle(color: secondaryText),
+                          ),
                           Text(
                             'EGP ${cart.deliveryFee.toStringAsFixed(0)}',
                             style: TextStyle(color: primaryText),
@@ -151,8 +156,7 @@ class CartScreen extends StatelessWidget {
                         ],
                       ),
                       Divider(
-                        color:
-                            isDark ? AppColors.darkBorder : Colors.black,
+                        color: isDark ? AppColors.darkBorder : Colors.black,
                         thickness: isDark ? 1.5 : 2,
                       ),
                       Row(
@@ -178,8 +182,8 @@ class CartScreen extends StatelessWidget {
                       ),
                       const SizedBox(height: 16),
                       GestureDetector(
-                        onTap: () => Navigator.push(
-                          context,
+                        onTap: () =>
+                            Navigator.of(context, rootNavigator: true).push(
                           MaterialPageRoute(
                             builder: (_) => const CheckoutScreen(),
                           ),
