@@ -11,18 +11,35 @@ class MainShell extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final currentIndex = context.watch<NavigationProvider>().currentIndex;
+    final nav = context.watch<NavigationProvider>();
 
-    return Scaffold(
-      body: IndexedStack(
-        index: currentIndex,
-        children: const [
-          HomeScreen(),
-          CartScreen(),
-          ProfileScreen(),
-        ],
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, result) {
+        if (didPop) return;
+        if (nav.currentIndex == 0 &&
+            (nav.homeNavigatorKey.currentState?.canPop() ?? false)) {
+          nav.homeNavigatorKey.currentState?.pop();
+        } else if (nav.currentIndex != 0) {
+          nav.setIndex(0);
+        }
+      },
+      child: Scaffold(
+        body: IndexedStack(
+          index: nav.currentIndex,
+          children: [
+            Navigator(
+              key: nav.homeNavigatorKey,
+              onGenerateRoute: (_) => MaterialPageRoute(
+                builder: (_) => const HomeScreen(),
+              ),
+            ),
+            const CartScreen(),
+            const ProfileScreen(),
+          ],
+        ),
+        bottomNavigationBar: const AnimatedBottomFooter(),
       ),
-      bottomNavigationBar: const AnimatedBottomFooter(),
     );
   }
 }
