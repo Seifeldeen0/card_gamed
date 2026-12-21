@@ -10,6 +10,7 @@ import 'providers/theme_provider.dart';
 import 'screens/welcome_screen.dart';
 import 'theme/app_theme.dart';
 
+
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   GoogleFonts.config.allowRuntimeFetching = false;

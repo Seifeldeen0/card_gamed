@@ -4,7 +4,7 @@ import '../providers/auth_provider.dart';
 import '../theme/app_theme.dart';
 import '../widgets/brut_button.dart';
 import '../widgets/theme_toggle_button.dart';
-import 'home_screen.dart';
+import 'main_shell.dart';
 
 enum AuthMode { login, signUp }
 
@@ -63,10 +63,10 @@ class _AuthScreenState extends State<AuthScreen> {
       }
       if (!mounted) return;
 
-      // Clear the whole back stack so Home becomes the root of the app.
+      // Clear the whole back stack so MainShell (with footer) becomes the root.
       Navigator.pushAndRemoveUntil(
         context,
-        MaterialPageRoute(builder: (_) => const HomeScreen()),
+        MaterialPageRoute(builder: (_) => const MainShell()),
         (route) => false,
       );
     } on AuthException catch (e) {

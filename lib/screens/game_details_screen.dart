@@ -3,7 +3,6 @@ import 'package:provider/provider.dart';
 import '../models/game.dart';
 import '../providers/cart_provider.dart';
 import '../theme/app_theme.dart';
-import '../widgets/cart_icon_button.dart';
 import '../widgets/switch_account_button.dart';
 import '../widgets/theme_toggle_button.dart';
 
