@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import '../providers/cart_provider.dart';
 import '../theme/app_theme.dart';
+import '../widgets/switch_account_button.dart';
 import 'checkout_screen.dart';
 
 class CartScreen extends StatelessWidget {
@@ -20,6 +21,7 @@ class CartScreen extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(
         title: const Text('CART'),
+        actions: const [SwitchAccountButton(), SizedBox(width: 16)],
       ),
       body: cart.items.isEmpty
           ? Center(

@@ -1,3 +1,4 @@
 {
-    "cmake.sourceDirectory": "C:/Users/seife/OneDrive/Desktop/AAST/Sem 5/Mob application/assignment 1/project/card_gamed/linux"
+    "cmake.sourceDirectory": "C:/Users/seife/OneDrive/Desktop/AAST/Sem 5/Mob application/assignment 1/project/card_gamed/linux",
+    "cmake.ignoreCMakeListsMissing": true
 }
