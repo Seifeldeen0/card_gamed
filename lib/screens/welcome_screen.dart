@@ -1,7 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 import '../theme/app_theme.dart';
+import '../widgets/auth_options_sheet.dart';
+import '../widgets/brut_button.dart';
 import '../widgets/theme_toggle_button.dart';
-import 'home_screen.dart';
 
 class WelcomeScreen extends StatefulWidget {
   const WelcomeScreen({super.key});
@@ -101,49 +102,11 @@ class _WelcomeScreenState extends State<WelcomeScreen>
                 ),
               ),
               const Spacer(),
-              GestureDetector(
-                onTap: () {
-                  Navigator.pushReplacement(
-                    context,
-                    MaterialPageRoute(builder: (context) => const HomeScreen()),
-                  );
-                },
-                child: Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.symmetric(vertical: 20),
-                  decoration: brutBox(
-                    isDark: isDark,
-                    color: isDark
-                        ? AppColors.darkSurfaceElevated
-                        : AppColors.charcoal,
-                    radius: 20,
-                    borderColor:
-                        isDark ? AppColors.darkPurple : AppColors.purple,
-                    shadowOffset: const Offset(6, 6),
-                  ),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Text(
-                        'ENTER STORE',
-                        style: TextStyle(
-                          color: isDark
-                              ? AppColors.darkTextPrimary
-                              : Colors.white,
-                          fontSize: 18,
-                          fontWeight: FontWeight.w900,
-                          letterSpacing: 1.5,
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Icon(
-                        Icons.arrow_forward,
-                        color:
-                            isDark ? AppColors.darkTextPrimary : Colors.white,
-                      ),
-                    ],
-                  ),
-                ),
+              // The one and only way into the app.
+              BrutButton(
+                label: 'LOG IN',
+                icon: Icons.arrow_forward,
+                onTap: () => showAuthOptions(context),
               ),
               const SizedBox(height: 20),
             ],
