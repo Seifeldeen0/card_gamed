@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import '../data/mock_data.dart';
 import '../theme/app_theme.dart';
 import '../widgets/smart_search_bar.dart';
+import '../widgets/switch_account_button.dart';
 import '../widgets/brand_card.dart';
 import '../widgets/theme_toggle_button.dart';
 import 'brand_screen.dart';
@@ -23,17 +24,25 @@ class HomeScreen extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Text(
-                    'CARD_GAMED',
-                    style: TextStyle(
-                      fontWeight: FontWeight.w900,
-                      fontSize: 24,
-                      color: headingColor,
+                  Expanded(
+                    child: Text(
+                      'CARD_GAMED',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontWeight: FontWeight.w900,
+                        fontSize: 24,
+                        color: headingColor,
+                      ),
                     ),
                   ),
+                  const SizedBox(width: 12),
                   const ThemeToggleButton(),
+                  const SizedBox(width: 10),
+                  const SwitchAccountButton(),
+                  const SizedBox(width: 10),
+                  const CartIconButton(),
                 ],
               ),
               const SizedBox(height: 20),

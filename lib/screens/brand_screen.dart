@@ -3,6 +3,8 @@ import '../models/brand.dart';
 import '../data/mock_data.dart';
 import '../theme/app_theme.dart';
 import '../widgets/game_card.dart';
+import '../widgets/cart_icon_button.dart';
+import '../widgets/switch_account_button.dart';
 import '../widgets/theme_toggle_button.dart';
 import 'game_details_screen.dart';
 
@@ -30,6 +32,10 @@ class _BrandScreenState extends State<BrandScreen> {
       appBar: AppBar(
         title: Text(widget.brand.name),
         actions: const [
+          ThemeToggleButton(),
+          SizedBox(width: 10),
+          SwitchAccountButton(),
+          SizedBox(width: 10),
           Padding(
             padding: EdgeInsets.only(right: 16.0),
             child: ThemeToggleButton(),
