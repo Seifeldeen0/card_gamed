@@ -31,7 +31,7 @@ class _BrandScreenState extends State<BrandScreen> {
       appBar: AppBar(
         title: Text(widget.brand.name),
         actions: const [
-          ThemeToggleButton(),
+          
           SizedBox(width: 10),
           SwitchAccountButton(),
           SizedBox(width: 10),

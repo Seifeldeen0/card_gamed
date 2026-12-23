@@ -1,5 +1,8 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+
 import '../providers/cart_provider.dart';
 import '../providers/navigation_provider.dart';
 import '../theme/app_theme.dart';
@@ -14,6 +17,51 @@ class CheckoutScreen extends StatefulWidget {
 
 class _CheckoutScreenState extends State<CheckoutScreen> {
   String _selectedMethod = 'cod';
+  bool _isPlacingOrder = false;
+
+  Future<void> _placeOrder(CartProvider cart) async {
+    if (_isPlacingOrder) return;
+
+    final uid = FirebaseAuth.instance.currentUser?.uid;
+    if (uid == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Please sign in to place an order.')),
+      );
+      return;
+    }
+
+    setState(() => _isPlacingOrder = true);
+
+    try {
+      await FirebaseFirestore.instance
+          .collection('users')
+          .doc(uid)
+          .collection('orders')
+          .add({
+        'total': cart.total,
+        'paymentMethod':
+            _selectedMethod == 'cod' ? 'Cash on Delivery' : 'Credit Card',
+        'status': 'Pending',
+        'createdAt': FieldValue.serverTimestamp(),
+      });
+
+      if (!mounted) return;
+      cart.clear();
+      context.read<NavigationProvider>().setIndex(0);
+      Navigator.of(context, rootNavigator: true)
+          .popUntil((route) => route.isFirst);
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Order Placed Successfully! 🎉')),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Failed to place order: $e')),
+      );
+    } finally {
+      if (mounted) setState(() => _isPlacingOrder = false);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -99,15 +147,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
             const SizedBox(height: 20),
 
             GestureDetector(
-              onTap: () {
-                cart.clear();
-                context.read<NavigationProvider>().setIndex(0);
-                Navigator.of(context, rootNavigator: true)
-                    .popUntil((route) => route.isFirst);
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('Order Placed Successfully! 🎉')),
-                );
-              },
+              onTap: _isPlacingOrder ? null : () => _placeOrder(cart),
               child: Container(
                 width: double.infinity,
                 padding: const EdgeInsets.all(16),
@@ -120,7 +160,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                       isDark ? AppColors.darkPurple : AppColors.charcoal,
                 ),
                 child: Text(
-                  'PLACE ORDER',
+                  _isPlacingOrder ? 'PLACING ORDER...' : 'PLACE ORDER',
                   textAlign: TextAlign.center,
                   style: TextStyle(
                     color: isDark ? AppColors.darkTextPrimary : Colors.white,

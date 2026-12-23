@@ -1,9 +1,5 @@
-import 'dart:convert';
-import 'dart:math';
-
-import 'package:crypto/crypto.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 /// An error with a message that is safe to show to the user directly.
 class AuthException implements Exception {
@@ -14,41 +10,28 @@ class AuthException implements Exception {
   String toString() => message;
 }
 
-class _Credential {
-  final String salt;
-  final String hash;
-  const _Credential({required this.salt, required this.hash});
-
-  Map<String, String> toJson() => {'salt': salt, 'hash': hash};
-}
-
-/// Email + password authentication backed by on-device storage.
-///
-/// Accounts are saved on the device (passwords as salted SHA-256 hashes, never
-/// as plain text). The signed-in user is kept in memory only, so every app
-/// launch starts logged out and has to go through the Welcome screen.
-///
-/// This is a local stand-in for a real backend. To move to Firebase Auth or
-/// your own API, keep [signIn], [signUp] and [signOut] and replace their bodies.
+/// Email + password authentication backed by Firebase Authentication.
 class AuthProvider extends ChangeNotifier {
-  AuthProvider._(this._prefs, this._accounts);
-
-  static const int minPasswordLength = 6;
-  static const String _storageKey = 'auth.accounts.v1';
-  static final RegExp _emailPattern = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$');
-
-  final SharedPreferences _prefs;
-  final Map<String, _Credential> _accounts;
-  String? _currentEmail;
-
-  /// Loads the saved accounts. Call once at startup, before `runApp`.
-  static Future<AuthProvider> load() async {
-    final prefs = await SharedPreferences.getInstance();
-    return AuthProvider._(prefs, _readAccounts(prefs));
+  AuthProvider._(this._auth) {
+    // Keep local UI in sync if Firebase auth state changes (e.g., sign out).
+    _auth.authStateChanges().listen((_) {
+      notifyListeners();
+    });
   }
 
-  String? get currentEmail => _currentEmail;
-  bool get isAuthenticated => _currentEmail != null;
+  static const int minPasswordLength = 6;
+  static final RegExp _emailPattern = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$');
+
+  final FirebaseAuth _auth;
+
+  /// Call once at startup, after `Firebase.initializeApp(...)` and before `runApp`.
+  static Future<AuthProvider> load() async {
+    return AuthProvider._(FirebaseAuth.instance);
+  }
+
+  User? get currentUser => _auth.currentUser;
+  String? get currentEmail => _auth.currentUser?.email;
+  bool get isAuthenticated => _auth.currentUser != null;
 
   // ---- Validation (shared with the form fields) ---------------------------
 
@@ -76,85 +59,63 @@ class AuthProvider extends ChangeNotifier {
     final passwordError = validateNewPassword(password);
     if (passwordError != null) throw AuthException(passwordError);
 
-    final key = _normalize(email);
-    if (_accounts.containsKey(key)) {
+    try {
+      await _auth.createUserWithEmailAndPassword(
+        email: email.trim(),
+        password: password,
+      );
+      notifyListeners();
+    } on FirebaseAuthException catch (e) {
+      throw AuthException(_mapFirebaseError(e));
+    } catch (_) {
       throw const AuthException(
-        'An account with this email already exists. Try logging in instead.',
+        "We couldn't create your account. Please try again.",
       );
     }
-
-    final salt = _newSalt();
-    _accounts[key] = _Credential(salt: salt, hash: _hash(password, salt));
-    if (!await _persist()) {
-      _accounts.remove(key);
-      throw const AuthException(
-        "We couldn't save your account. Please try again.",
-      );
-    }
-
-    _currentEmail = key;
-    notifyListeners();
   }
 
   /// Signs in with an existing account.
   Future<void> signIn({required String email, required String password}) async {
-    final key = _normalize(email);
-    final account = _accounts[key];
-    // One message for "no such account" and "wrong password" so the form never
-    // reveals which emails are registered.
-    if (account == null || account.hash != _hash(password, account.salt)) {
+    try {
+      await _auth.signInWithEmailAndPassword(
+        email: email.trim(),
+        password: password,
+      );
+      notifyListeners();
+    } on FirebaseAuthException catch (e) {
+      throw AuthException(_mapFirebaseError(e));
+    } catch (_) {
       throw const AuthException('Incorrect email or password.');
     }
+  }
 
-    _currentEmail = key;
+  Future<void> signOut() async {
+    await _auth.signOut();
     notifyListeners();
   }
 
-  void signOut() {
-    if (_currentEmail == null) return;
-    _currentEmail = null;
-    notifyListeners();
-  }
+  // ---- Error mapping ------------------------------------------------------
 
-  // ---- Storage helpers ----------------------------------------------------
-
-  static String _normalize(String email) => email.trim().toLowerCase();
-
-  static String _newSalt() {
-    final random = Random.secure();
-    return base64UrlEncode(List<int>.generate(16, (_) => random.nextInt(256)));
-  }
-
-  static String _hash(String password, String salt) =>
-      sha256.convert(utf8.encode('$salt:$password')).toString();
-
-  Future<bool> _persist() {
-    final encoded = jsonEncode(
-      _accounts.map((email, credential) => MapEntry(email, credential.toJson())),
-    );
-    return _prefs.setString(_storageKey, encoded);
-  }
-
-  static Map<String, _Credential> _readAccounts(SharedPreferences prefs) {
-    final accounts = <String, _Credential>{};
-    final raw = prefs.getString(_storageKey);
-    if (raw == null) return accounts;
-
-    try {
-      final decoded = jsonDecode(raw);
-      if (decoded is Map<String, dynamic>) {
-        decoded.forEach((email, value) {
-          if (value is Map && value['salt'] is String && value['hash'] is String) {
-            accounts[email] = _Credential(
-              salt: value['salt'] as String,
-              hash: value['hash'] as String,
-            );
-          }
-        });
-      }
-    } on FormatException {
-      // Unreadable data: start with no accounts instead of crashing on launch.
+  String _mapFirebaseError(FirebaseAuthException e) {
+    switch (e.code) {
+      case 'email-already-in-use':
+        return 'An account with this email already exists. Try logging in instead.';
+      case 'invalid-email':
+        return 'Enter a valid email address.';
+      case 'weak-password':
+        return 'Use at least $minPasswordLength characters.';
+      case 'user-not-found':
+      case 'wrong-password':
+      case 'invalid-credential':
+        return 'Incorrect email or password.';
+      case 'user-disabled':
+        return 'This account has been disabled.';
+      case 'too-many-requests':
+        return 'Too many attempts. Please wait a moment and try again.';
+      case 'network-request-failed':
+        return 'Network error. Check your connection and try again.';
+      default:
+        return e.message ?? 'Authentication failed. Please try again.';
     }
-    return accounts;
   }
 }
