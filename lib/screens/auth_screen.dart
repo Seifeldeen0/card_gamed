@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import '../providers/auth_provider.dart';
 import '../theme/app_theme.dart';
+import '../widgets/animated_password_validator.dart';
 import '../widgets/brut_button.dart';
 import '../widgets/theme_toggle_button.dart';
 import 'main_shell.dart';
@@ -28,6 +29,7 @@ class _AuthScreenState extends State<AuthScreen> {
   bool _obscure = true;
   bool _busy = false;
   String? _error;
+  PasswordValidationState _validationState = PasswordValidationState.idle;
 
   bool get _isLogin => widget.mode == AuthMode.login;
 
@@ -49,18 +51,26 @@ class _AuthScreenState extends State<AuthScreen> {
     setState(() {
       _busy = true;
       _error = null;
+      _validationState = PasswordValidationState.loading;
     });
 
     final auth = context.read<AuthProvider>();
     final email = _emailController.text;
     final password = _passwordController.text;
+    final minDelay = Future.delayed(const Duration(milliseconds: 900));
 
     try {
-      if (_isLogin) {
-        await auth.signIn(email: email, password: password);
-      } else {
-        await auth.signUp(email: email, password: password);
-      }
+      await Future.wait([
+        if (_isLogin)
+          auth.signIn(email: email, password: password)
+        else
+          auth.signUp(email: email, password: password),
+        minDelay,
+      ]);
+      if (!mounted) return;
+
+      setState(() => _validationState = PasswordValidationState.success);
+      await Future.delayed(const Duration(milliseconds: 700));
       if (!mounted) return;
 
       // Clear the whole back stack so MainShell (with footer) becomes the root.
@@ -70,10 +80,20 @@ class _AuthScreenState extends State<AuthScreen> {
         (route) => false,
       );
     } on AuthException catch (e) {
+      await minDelay;
       if (!mounted) return;
+
+      setState(() {
+        _error = e.message;
+        _validationState = PasswordValidationState.error;
+      });
+
+      await Future.delayed(const Duration(milliseconds: 1400));
+      if (!mounted) return;
+
       setState(() {
         _busy = false;
-        _error = e.message;
+        _validationState = PasswordValidationState.idle;
       });
     }
   }
@@ -117,123 +137,150 @@ class _AuthScreenState extends State<AuthScreen> {
             padding: const EdgeInsets.all(20),
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 440),
-              child: Form(
-                key: _formKey,
-                autovalidateMode: AutovalidateMode.onUserInteraction,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Text(
-                      _isLogin ? 'WELCOME BACK' : 'JOIN THE FUN',
-                      style: TextStyle(
-                        fontSize: 28,
-                        fontWeight: FontWeight.w900,
-                        letterSpacing: -0.5,
-                        color: titleColor,
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      _isLogin
-                          ? 'Log in with your email and password.'
-                          : 'Create an account with your email and a password.',
-                      style: TextStyle(fontSize: 15, color: bodyColor),
-                    ),
-                    const SizedBox(height: 24),
-                    if (_error != null) ...[
-                      _ErrorBanner(message: _error!, isDark: isDark),
-                      const SizedBox(height: 16),
-                    ],
-                    _AuthField(
-                      label: 'EMAIL',
-                      hint: 'you@example.com',
-                      controller: _emailController,
-                      enabled: !_busy,
-                      keyboardType: TextInputType.emailAddress,
-                      textInputAction: TextInputAction.next,
-                      autofillHints: const [AutofillHints.email],
-                      validator: AuthProvider.validateEmail,
-                      onChanged: (_) {
-                        if (_error != null) setState(() => _error = null);
-                      },
-                      onSubmitted: (_) =>
-                          FocusScope.of(context).requestFocus(_passwordFocus),
-                    ),
-                    const SizedBox(height: 16),
-                    _AuthField(
-                      label: 'PASSWORD',
-                      hint: _isLogin
-                          ? 'Your password'
-                          : 'At least ${AuthProvider.minPasswordLength} characters',
-                      controller: _passwordController,
-                      focusNode: _passwordFocus,
-                      enabled: !_busy,
-                      obscureText: _obscure,
-                      suffixIcon: passwordToggle,
-                      textInputAction:
-                          _isLogin ? TextInputAction.done : TextInputAction.next,
-                      autofillHints: [
-                        _isLogin
-                            ? AutofillHints.password
-                            : AutofillHints.newPassword,
-                      ],
-                      validator: _isLogin
-                          ? (value) => (value == null || value.isEmpty)
-                                ? 'Enter your password.'
-                                : null
-                          : AuthProvider.validateNewPassword,
-                      onChanged: (_) {
-                        if (_error != null) setState(() => _error = null);
-                      },
-                      onSubmitted: (_) => _isLogin
-                          ? _submit()
-                          : FocusScope.of(context).requestFocus(_confirmFocus),
-                    ),
-                    if (!_isLogin) ...[
-                      const SizedBox(height: 16),
-                      _AuthField(
-                        label: 'CONFIRM PASSWORD',
-                        hint: 'Repeat your password',
-                        controller: _confirmController,
-                        focusNode: _confirmFocus,
-                        enabled: !_busy,
-                        obscureText: _obscure,
-                        textInputAction: TextInputAction.done,
-                        autofillHints: const [AutofillHints.newPassword],
-                        validator: (value) {
-                          if (value == null || value.isEmpty) {
-                            return 'Confirm your password.';
-                          }
-                          if (value != _passwordController.text) {
-                            return 'Passwords do not match.';
-                          }
-                          return null;
-                        },
-                        onSubmitted: (_) => _submit(),
-                      ),
-                    ],
-                    const SizedBox(height: 28),
-                    BrutButton(
-                      label: _isLogin ? 'LOG IN' : 'CREATE ACCOUNT',
-                      style: BrutButtonStyle.lime,
-                      loading: _busy,
-                      onTap: _submit,
-                    ),
-                    const SizedBox(height: 16),
-                    Center(
-                      child: TextButton(
-                        onPressed: _busy ? null : _switchMode,
-                        style: TextButton.styleFrom(foregroundColor: linkColor),
-                        child: Text(
-                          _isLogin
-                              ? "Don't have an account? Create one"
-                              : 'Already have an account? Log in',
-                          style: const TextStyle(fontWeight: FontWeight.w800),
+              child: AnimatedSwitcher(
+                duration: const Duration(milliseconds: 300),
+                child: _validationState != PasswordValidationState.idle
+                    ? Padding(
+                        key: const ValueKey('validation_overlay'),
+                        padding: const EdgeInsets.symmetric(vertical: 40),
+                        child: AnimatedPasswordValidationOverlay(
+                          state: _validationState,
+                          dotCount: _passwordController.text.length,
+                          isDark: isDark,
+                          errorMessage: _error,
+                        ),
+                      )
+                    : Form(
+                        key: _formKey,
+                        autovalidateMode: AutovalidateMode.onUserInteraction,
+                        child: Column(
+                          key: const ValueKey('auth_form'),
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Text(
+                              _isLogin ? 'WELCOME BACK' : 'JOIN THE FUN',
+                              style: TextStyle(
+                                fontSize: 28,
+                                fontWeight: FontWeight.w900,
+                                letterSpacing: -0.5,
+                                color: titleColor,
+                              ),
+                            ),
+                            const SizedBox(height: 8),
+                            Text(
+                              _isLogin
+                                  ? 'Log in with your email and password.'
+                                  : 'Create an account with your email and a password.',
+                              style: TextStyle(fontSize: 15, color: bodyColor),
+                            ),
+                            const SizedBox(height: 24),
+                            if (_error != null) ...[
+                              _ErrorBanner(message: _error!, isDark: isDark),
+                              const SizedBox(height: 16),
+                            ],
+                            _AuthField(
+                              label: 'EMAIL',
+                              hint: 'you@example.com',
+                              controller: _emailController,
+                              enabled: !_busy,
+                              keyboardType: TextInputType.emailAddress,
+                              textInputAction: TextInputAction.next,
+                              autofillHints: const [AutofillHints.email],
+                              validator: AuthProvider.validateEmail,
+                              onChanged: (_) {
+                                if (_error != null) {
+                                  setState(() => _error = null);
+                                }
+                              },
+                              onSubmitted: (_) => FocusScope.of(context)
+                                  .requestFocus(_passwordFocus),
+                            ),
+                            const SizedBox(height: 16),
+                            _AuthField(
+                              label: 'PASSWORD',
+                              hint: _isLogin
+                                  ? 'Your password'
+                                  : 'At least ${AuthProvider.minPasswordLength} characters',
+                              controller: _passwordController,
+                              focusNode: _passwordFocus,
+                              enabled: !_busy,
+                              obscureText: _obscure,
+                              suffixIcon: passwordToggle,
+                              textInputAction: _isLogin
+                                  ? TextInputAction.done
+                                  : TextInputAction.next,
+                              autofillHints: [
+                                _isLogin
+                                    ? AutofillHints.password
+                                    : AutofillHints.newPassword,
+                              ],
+                              validator: _isLogin
+                                  ? (value) => (value == null || value.isEmpty)
+                                      ? 'Enter your password.'
+                                      : null
+                                  : AuthProvider.validateNewPassword,
+                              onChanged: (_) {
+                                if (_error != null) {
+                                  setState(() => _error = null);
+                                }
+                              },
+                              onSubmitted: (_) => _isLogin
+                                  ? _submit()
+                                  : FocusScope.of(context)
+                                      .requestFocus(_confirmFocus),
+                            ),
+                            if (!_isLogin) ...[
+                              const SizedBox(height: 16),
+                              _AuthField(
+                                label: 'CONFIRM PASSWORD',
+                                hint: 'Repeat your password',
+                                controller: _confirmController,
+                                focusNode: _confirmFocus,
+                                enabled: !_busy,
+                                obscureText: _obscure,
+                                textInputAction: TextInputAction.done,
+                                autofillHints: const [
+                                  AutofillHints.newPassword
+                                ],
+                                validator: (value) {
+                                  if (value == null || value.isEmpty) {
+                                    return 'Confirm your password.';
+                                  }
+                                  if (value != _passwordController.text) {
+                                    return 'Passwords do not match.';
+                                  }
+                                  return null;
+                                },
+                                onSubmitted: (_) => _submit(),
+                              ),
+                            ],
+                            const SizedBox(height: 28),
+                            BrutButton(
+                              label: _isLogin ? 'LOG IN' : 'CREATE ACCOUNT',
+                              style: BrutButtonStyle.lime,
+                              loading: _busy,
+                              onTap: _submit,
+                            ),
+                            const SizedBox(height: 16),
+                            Center(
+                              child: TextButton(
+                                onPressed: _busy ? null : _switchMode,
+                                style: TextButton.styleFrom(
+                                  foregroundColor: linkColor,
+                                ),
+                                child: Text(
+                                  _isLogin
+                                      ? "Don't have an account? Create one"
+                                      : 'Already have an account? Log in',
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
                       ),
-                    ),
-                  ],
-                ),
               ),
             ),
           ),

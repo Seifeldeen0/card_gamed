@@ -93,7 +93,7 @@ class _WelcomeScreenState extends State<WelcomeScreen>
                   ),
                 ),
                 child: Text(
-                  '🇪🇬 EGYPT\'S FUNKIEST GAME STORE',
+                  'EGYPT\'S FUNKIEST GAME STORE',
                   style: TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w900,
